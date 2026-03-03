@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Journal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            font-size: 2.5rem;
+            font-weight: 300;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+        }
+
+        .month-year {
+            color: #7f8c8d;
+            font-size: 1.2rem;
+            font-weight: 300;
+            letter-spacing: 1px;
+        }
+
+        .month-nav {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .month-nav button {
+            background: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            color: #2c3e50;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .month-nav button:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 12px;
+            margin-bottom: 40px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .day:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+        .day.has-entry {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .day.has-entry:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        .day.today {
+            border: 3px solid #f39c12;
+        }
+
+        .day-number {
+            font-size: 1.8rem;
+            font-weight: 300;
+        }
+
+        .day.has-entry .day-number {
+            font-weight: 400;
+        }
+
+        /* Modal Base */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            max-width: 900px;
+            max-height: 90vh;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 20px 30px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            color: #2c3e50;
+            font-weight: 300;
+            font-size: 1.5rem;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #999;
+            line-height: 1;
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+
+        .close-btn:hover {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .modal-body {
+            padding: 30px;
+            max-height: calc(90vh - 80px);
+            overflow-y: auto;
+        }
+
+        .modal-body img {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+        }
+
+        .modal-body iframe {
+            width: 100%;
+            height: 70vh;
+            border: none;
+            border-radius: 8px;
+        }
+
+        .no-entry {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        /* Password Modal */
+        .password-modal-content {
+            max-width: 450px;
+        }
+
+        .password-form {
+            padding: 30px;
+        }
+
+        .password-input-group {
+            margin-bottom: 20px;
+        }
+
+        .password-input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-size: 0.95rem;
+        }
+
+        .password-input-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .password-input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .password-error {
+            color: #e74c3c;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .password-error.show {
+            display: block;
+        }
+
+        .password-submit {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .password-submit:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .password-submit:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 30px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .calendar {
+                grid-template-columns: repeat(7, 1fr);
+                gap: 8px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .day-number {
+                font-size: 1.2rem;
+            }
+
+            .modal-content {
+                max-width: 95%;
+            }
+
+            .modal-body {
+                padding: 20px;
+            }
+
+            .password-form {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>JOURNAL</h1>
+            <div class="month-year" id="month-year"></div>
+            <div class="month-nav">
+                <button id="prev-month">← Previous Month</button>
+                <button id="today-btn">Today</button>
+                <button id="next-month">Next Month →</button>
+            </div>
+        </header>
+        
+        <div class="calendar" id="calendar"></div>
+    </div>
+
+    <!-- Password Modal -->
+    <div class="modal" id="password-modal">
+        <div class="modal-content password-modal-content">
+            <div class="modal-header">
+                <h2 id="password-modal-title">Enter Password</h2>
+                <button class="close-btn" id="password-close-btn">&times;</button>
+            </div>
+            <div class="password-form">
+                <form id="password-form">
+                    <div class="password-input-group">
+                        <label for="password-input">Password</label>
+                        <input 
+                            type="password" 
+                            id="password-input" 
+                            placeholder="Enter password..."
+                            autocomplete="off"
+                            required
+                        >
+                    </div>
+                    <div class="password-error" id="password-error">
+                        ❌ Wrong password. Please try again.
+                    </div>
+                    <button type="submit" class="password-submit" id="password-submit">
+                        Open Entry
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Modal -->
+    <div class="modal" id="content-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="content-modal-title">Entry</h2>
+                <button class="close-btn" id="content-close-btn">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <div class="no-entry">No entry available yet</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ENTRIES_FOLDER = 'entries/';
+        let masterPassword = '';
+        let pendingDay = null; // Tag der geöffnet werden soll nach Passwort-Check
+        
+        // Aktueller Monat
+        let currentDate = new Date();
+        
+        // DOM Elemente
+        const calendar = document.getElementById('calendar');
+        const monthYearEl = document.getElementById('month-year');
+        const passwordModal = document.getElementById('password-modal');
+        const passwordModalTitle = document.getElementById('password-modal-title');
+        const passwordForm = document.getElementById('password-form');
+        const passwordInput = document.getElementById('password-input');
+        const passwordError = document.getElementById('password-error');
+        const passwordCloseBtn = document.getElementById('password-close-btn');
+        const contentModal = document.getElementById('content-modal');
+        const contentModalTitle = document.getElementById('content-modal-title');
+        const modalBody = document.getElementById('modal-body');
+        const contentCloseBtn = document.getElementById('content-close-btn');
+        const prevMonthBtn = document.getElementById('prev-month');
+        const nextMonthBtn = document.getElementById('next-month');
+        const todayBtn = document.getElementById('today-btn');
+
+        // Month names
+        const monthNames = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'
+        ];
+
+        // Passwort laden
+        async function loadPassword() {
+            try {
+                const response = await fetch('passwords.json');
+                const data = await response.json();
+                masterPassword = data.masterPassword;
+            } catch (e) {
+                console.error('Could not load passwords.json:', e);
+                masterPassword = 'bubumouse'; // Fallback
+            }
+        }
+
+        // Navigation
+        prevMonthBtn.addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            renderCalendar();
+        });
+
+        nextMonthBtn.addEventListener('click', () => {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            renderCalendar();
+        });
+
+        todayBtn.addEventListener('click', () => {
+            currentDate = new Date();
+            renderCalendar();
+        });
+
+        // Kalender rendern
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const today = new Date();
+            
+            // Überschrift aktualisieren
+            monthYearEl.textContent = `${monthNames[month]} ${year}`;
+            
+            // Kalender leeren
+            calendar.innerHTML = '';
+            
+            // Anzahl Tage im Monat
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            
+            // Kalender füllen
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayEl = document.createElement('div');
+                dayEl.className = 'day';
+                dayEl.innerHTML = `<span class="day-number">${day}</span>`;
+                dayEl.dataset.day = day;
+                dayEl.dataset.month = month + 1;
+                dayEl.dataset.year = year;
+                
+                // Heute markieren
+                if (year === today.getFullYear() && 
+                    month === today.getMonth() && 
+                    day === today.getDate()) {
+                    dayEl.classList.add('today');
+                }
+                
+                // Prüfe ob Eintrag existiert
+                checkEntryExists(year, month + 1, day).then(exists => {
+                    if (exists) {
+                        dayEl.classList.add('has-entry');
+                    }
+                });
+
+                dayEl.addEventListener('click', () => {
+                    openPasswordModal(year, month + 1, day);
+                });
+                
+                calendar.appendChild(dayEl);
+            }
+        }
+
+        // Prüfe ob Eintrag existiert
+        async function checkEntryExists(year, month, day) {
+            const formats = ['jpg', 'jpeg', 'png', 'pdf'];
+            const paddedMonth = String(month).padStart(2, '0');
+            const paddedDay = String(day).padStart(2, '0');
+            
+            // Versuche verschiedene Dateinamen-Formate
+            const filePatterns = [
+                `${year}-${paddedMonth}-${paddedDay}`, // 2026-03-15.jpg
+                `${paddedDay}`,                         // 15.jpg
+                `${day}`,                               // 15.jpg (ohne Padding)
+            ];
+            
+            for (const pattern of filePatterns) {
+                for (const format of formats) {
+                    try {
+                        const response = await fetch(`${ENTRIES_FOLDER}${pattern}.${format}`, { method: 'HEAD' });
+                        if (response.ok) return true;
+                    } catch (e) {
+                        // Datei existiert nicht
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Passwort-Modal öffnen
+        function openPasswordModal(year, month, day) {
+            const dateStr = `${day}. ${monthNames[month - 1]} ${year}`;
+            passwordModalTitle.textContent = `🔒 ${dateStr}`;
+            pendingDay = { year, month, day, dateStr };
+            passwordInput.value = '';
+            passwordError.classList.remove('show');
+            passwordModal.classList.add('active');
+            setTimeout(() => passwordInput.focus(), 100);
+        }
+
+        // Passwort-Form Submit
+        passwordForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const enteredPassword = passwordInput.value;
+            
+            if (enteredPassword === masterPassword) {
+                // Korrektes Passwort
+                passwordModal.classList.remove('active');
+                passwordError.classList.remove('show');
+                
+                // Inhalt laden und anzeigen
+                if (pendingDay) {
+                    await loadDayContent(pendingDay.year, pendingDay.month, pendingDay.day, pendingDay.dateStr);
+                }
+            } else {
+                // Falsches Passwort
+                passwordError.classList.add('show');
+                passwordInput.value = '';
+                passwordInput.focus();
+            }
+        });
+
+        // Inhalt eines Tages laden
+        async function loadDayContent(year, month, day, dateStr) {
+            contentModalTitle.textContent = dateStr;
+            contentModal.classList.add('active');
+            
+            const paddedMonth = String(month).padStart(2, '0');
+            const paddedDay = String(day).padStart(2, '0');
+            
+            const formats = ['jpg', 'jpeg', 'png', 'pdf'];
+            const filePatterns = [
+                `${year}-${paddedMonth}-${paddedDay}`,
+                `${paddedDay}`,
+                `${day}`,
+            ];
+            
+            let found = false;
+
+            for (const pattern of filePatterns) {
+                for (const format of formats) {
+                    const url = `${ENTRIES_FOLDER}${pattern}.${format}`;
+                    
+                    try {
+                        const response = await fetch(url, { method: 'HEAD' });
+                        if (response.ok) {
+                            found = true;
+                            
+                            if (format === 'pdf') {
+                                modalBody.innerHTML = `<iframe src="${url}"></iframe>`;
+                            } else {
+                                modalBody.innerHTML = `<img src="${url}" alt="${dateStr}">`;
+                            }
+                            return;
+                        }
+                    } catch (e) {
+                        // Datei existiert nicht
+                    }
+                }
+            }
+
+            if (!found) {
+                modalBody.innerHTML = `<div class="no-entry">No entry for ${dateStr}</div>`;
+            }
+        }
+
+        // Modals schließen
+        passwordCloseBtn.addEventListener('click', () => {
+            passwordModal.classList.remove('active');
+        });
+
+        contentCloseBtn.addEventListener('click', () => {
+            contentModal.classList.remove('active');
+        });
+
+        passwordModal.addEventListener('click', (e) => {
+            if (e.target === passwordModal) {
+                passwordModal.classList.remove('active');
+            }
+        });
+
+        contentModal.addEventListener('click', (e) => {
+            if (e.target === contentModal) {
+                contentModal.classList.remove('active');
+            }
+        });
+
+        // ESC schließt Modals
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (passwordModal.classList.contains('active')) {
+                    passwordModal.classList.remove('active');
+                }
+                if (contentModal.classList.contains('active')) {
+                    contentModal.classList.remove('active');
+                }
+            }
+        });
+
+        // Initial Setup
+        loadPassword().then(() => {
+            renderCalendar();
+        });
+    </script>
+</body>
+</html>

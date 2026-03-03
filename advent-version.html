@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adventkalender 2026</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Georgia, serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #d4af37;
+            margin-bottom: 50px;
+            font-size: 2.5rem;
+            font-weight: normal;
+            letter-spacing: 4px;
+        }
+
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            background: #16213e;
+            border: 2px solid #d4af37;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .day:hover {
+            background: #0f3460;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.3);
+        }
+
+        .day.has-entry {
+            background: linear-gradient(135deg, #d4af37 0%, #c19434 100%);
+            color: #1a1a2e;
+            border-color: #d4af37;
+        }
+
+        .day-number {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: #16213e;
+            border: 2px solid #d4af37;
+            border-radius: 12px;
+            max-width: 800px;
+            max-height: 90vh;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 20px 30px;
+            border-bottom: 1px solid #d4af37;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            color: #d4af37;
+            font-weight: normal;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #d4af37;
+            line-height: 1;
+        }
+
+        .modal-body {
+            padding: 30px;
+            max-height: calc(90vh - 80px);
+            overflow-y: auto;
+        }
+
+        .modal-body img {
+            width: 100%;
+            border-radius: 8px;
+        }
+
+        .modal-body iframe {
+            width: 100%;
+            height: 70vh;
+            border: none;
+        }
+
+        .info {
+            text-align: center;
+            margin-top: 40px;
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .calendar {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 10px;
+            }
+            .day-number {
+                font-size: 1.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⭐ ADVENT 2026 ⭐</h1>
+        
+        <div class="calendar" id="calendar"></div>
+
+        <div class="info">
+            <p>24 Türchen · Ein Brief pro Tag</p>
+        </div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Türchen 1</h2>
+                <button class="close-btn" id="close-btn">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        const TOTAL_DAYS = 24;
+        const ENTRIES_FOLDER = 'entries/';
+
+        const calendar = document.getElementById('calendar');
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+        const closeBtn = document.getElementById('close-btn');
+
+        for (let day = 1; day <= TOTAL_DAYS; day++) {
+            const dayEl = document.createElement('div');
+            dayEl.className = 'day';
+            dayEl.innerHTML = `<span class="day-number">${day}</span>`;
+            
+            checkEntryExists(day).then(exists => {
+                if (exists) dayEl.classList.add('has-entry');
+            });
+
+            dayEl.addEventListener('click', () => openDay(day));
+            calendar.appendChild(dayEl);
+        }
+
+        async function checkEntryExists(day) {
+            const formats = ['jpg', 'jpeg', 'png', 'pdf'];
+            for (const format of formats) {
+                try {
+                    const response = await fetch(`${ENTRIES_FOLDER}${day}.${format}`, { method: 'HEAD' });
+                    if (response.ok) return true;
+                } catch (e) {}
+            }
+            return false;
+        }
+
+        async function openDay(day) {
+            modalTitle.textContent = `Türchen ${day}`;
+            modal.classList.add('active');
+            
+            const formats = ['jpg', 'jpeg', 'png', 'pdf'];
+            let found = false;
+
+            for (const format of formats) {
+                const url = `${ENTRIES_FOLDER}${day}.${format}`;
+                try {
+                    const response = await fetch(url, { method: 'HEAD' });
+                    if (response.ok) {
+                        found = true;
+                        if (format === 'pdf') {
+                            modalBody.innerHTML = `<iframe src="${url}"></iframe>`;
+                        } else {
+                            modalBody.innerHTML = `<img src="${url}" alt="Tag ${day}">`;
+                        }
+                        break;
+                    }
+                } catch (e) {}
+            }
+
+            if (!found) {
+                modalBody.innerHTML = '<div style="text-align:center;padding:40px;color:#999;">Noch verschlossen...</div>';
+            }
+        }
+
+        closeBtn.addEventListener('click', () => modal.classList.remove('active'));
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.remove('active');
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') modal.classList.remove('active');
+        });
+    </script>
+</body>
+</html>

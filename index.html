@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mein Tagebuch 2026</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 40px;
+            font-size: 2.5rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+
+        .calendar {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .day:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+        .day.has-entry {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .day.has-entry:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+
+        .day-number {
+            font-size: 2rem;
+            font-weight: 300;
+        }
+
+        .day.has-entry .day-number {
+            font-weight: 400;
+        }
+
+        /* Modal für Einträge */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            max-width: 900px;
+            max-height: 90vh;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 20px 30px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            color: #2c3e50;
+            font-weight: 300;
+            font-size: 1.5rem;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #999;
+            line-height: 1;
+            padding: 0;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+
+        .close-btn:hover {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .modal-body {
+            padding: 30px;
+            max-height: calc(90vh - 80px);
+            overflow-y: auto;
+        }
+
+        .modal-body img {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+        }
+
+        .modal-body iframe {
+            width: 100%;
+            height: 70vh;
+            border: none;
+            border-radius: 8px;
+        }
+
+        .no-entry {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        /* Info-Bereich */
+        .info {
+            text-align: center;
+            margin-top: 40px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .info a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .calendar {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+                gap: 12px;
+            }
+
+            h1 {
+                font-size: 1.8rem;
+                margin-bottom: 30px;
+            }
+
+            .day-number {
+                font-size: 1.5rem;
+            }
+
+            .modal-content {
+                max-width: 95%;
+            }
+
+            .modal-body {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Mein Tagebuch 2026</h1>
+        
+        <div class="calendar" id="calendar"></div>
+
+        <div class="info">
+            <p>Klicke auf ein Türchen, um den Tagebucheintrag zu öffnen</p>
+            <p style="margin-top: 10px; font-size: 0.8rem;">
+                Lade deine Einträge als <strong>1.jpg</strong>, <strong>2.pdf</strong> etc. in den <strong>entries/</strong> Ordner
+            </p>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title">Tag 1</h2>
+                <button class="close-btn" id="close-btn">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <div class="no-entry">Noch kein Eintrag vorhanden</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Konfiguration
+        const TOTAL_DAYS = 365; // Anzahl der Türchen (365 für ganzes Jahr, 24 für Advent)
+        const ENTRIES_FOLDER = 'entries/'; // Ordner für die Einträge
+
+        // Verfügbare Einträge (hier kannst du die vorhandenen Tage eintragen)
+        // Wird automatisch beim Laden geprüft
+        const availableEntries = new Set();
+
+        // Calendar erstellen
+        const calendar = document.getElementById('calendar');
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+        const closeBtn = document.getElementById('close-btn');
+
+        // Türchen generieren
+        for (let day = 1; day <= TOTAL_DAYS; day++) {
+            const dayEl = document.createElement('div');
+            dayEl.className = 'day';
+            dayEl.innerHTML = `<span class="day-number">${day}</span>`;
+            dayEl.dataset.day = day;
+            
+            // Prüfe ob Eintrag existiert (probiere verschiedene Formate)
+            checkEntryExists(day).then(exists => {
+                if (exists) {
+                    dayEl.classList.add('has-entry');
+                    availableEntries.add(day);
+                }
+            });
+
+            dayEl.addEventListener('click', () => openDay(day));
+            calendar.appendChild(dayEl);
+        }
+
+        // Prüfe ob Eintrag existiert
+        async function checkEntryExists(day) {
+            const formats = ['jpg', 'jpeg', 'png', 'pdf'];
+            
+            for (const format of formats) {
+                try {
+                    const response = await fetch(`${ENTRIES_FOLDER}${day}.${format}`, { method: 'HEAD' });
+                    if (response.ok) return true;
+                } catch (e) {
+                    // Datei existiert nicht
+                }
+            }
+            return false;
+        }
+
+        // Türchen öffnen
+        async function openDay(day) {
+            modalTitle.textContent = `Tag ${day}`;
+            modal.classList.add('active');
+            
+            // Versuche Eintrag zu laden
+            const formats = ['jpg', 'jpeg', 'png', 'pdf'];
+            let found = false;
+
+            for (const format of formats) {
+                const url = `${ENTRIES_FOLDER}${day}.${format}`;
+                
+                try {
+                    const response = await fetch(url, { method: 'HEAD' });
+                    if (response.ok) {
+                        found = true;
+                        
+                        if (format === 'pdf') {
+                            modalBody.innerHTML = `<iframe src="${url}"></iframe>`;
+                        } else {
+                            modalBody.innerHTML = `<img src="${url}" alt="Tag ${day}">`;
+                        }
+                        break;
+                    }
+                } catch (e) {
+                    // Datei existiert nicht
+                }
+            }
+
+            if (!found) {
+                modalBody.innerHTML = '<div class="no-entry">Noch kein Eintrag für diesen Tag vorhanden</div>';
+            }
+        }
+
+        // Modal schließen
+        closeBtn.addEventListener('click', () => {
+            modal.classList.remove('active');
+        });
+
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('active');
+            }
+        });
+
+        // ESC-Taste zum Schließen
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('active')) {
+                modal.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
